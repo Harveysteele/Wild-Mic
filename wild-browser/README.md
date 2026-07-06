@@ -58,12 +58,22 @@ Tap **✨** to open the AI sidebar:
 Works out of the box with a free **offline summariser**. For real AI answers,
 open **⚙️ Settings** and pick a provider:
 
-| Provider | Get a key at | Default model |
-|---|---|---|
-| Anthropic (Claude) | console.anthropic.com | `claude-sonnet-5` |
-| OpenAI | platform.openai.com | `gpt-4o-mini` |
+| Provider | Key needed? | Get it at | Default model |
+|---|---|---|---|
+| Anthropic (Claude) | yes | console.anthropic.com | `claude-sonnet-5` |
+| OpenAI | yes | platform.openai.com | `gpt-4o-mini` |
+| Google Gemini | yes — **free tier** | aistudio.google.com | `gemini-2.0-flash` |
+| Groq | yes — **free tier** | console.groq.com | `llama-3.3-70b-versatile` |
+| OpenRouter | yes — **has free models** | openrouter.ai | `meta-llama/llama-3.3-70b-instruct:free` |
+| Pollinations | **no key at all** | — | `openai` |
+| Ollama (local) | **no key** — install the Ollama app on the Mac Mini (ollama.com), then `ollama pull llama3.2` | — | `llama3.2` |
+| Offline summariser | no | built in | — |
 
-Your API key is stored only in your own browser on your own device.
+Your keys are saved **per provider**, so you can keep your Anthropic and OpenAI
+keys stored at the same time and switch between them (and the free ones) in two
+taps. Keys are stored only in your own browser on your own device, and the model
+box lets you use any model a provider offers (e.g. `claude-haiku-4-5-20251001`
+for cheaper Claude, or another `:free` model on OpenRouter).
 
 ## 🧩 Extensions
 

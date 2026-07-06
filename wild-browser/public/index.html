@@ -74,6 +74,7 @@
         <button id="ai-explain">💡 Explain page</button>
         <button id="ai-keypoints">📌 Key points</button>
       </div>
+      <p class="mini" id="ai-provider-note"></p>
       <div id="ai-chat"></div>
       <form id="ai-form">
         <input id="ai-input" type="text" placeholder="Ask AI anything… (uses current page as context)" autocomplete="off">
@@ -103,16 +104,25 @@ placeholder="CSS: body { background: black }&#10;JS:  api.toast('Words: ' + api.
     <section id="panel-settings" class="panel hidden">
       <label>AI provider
         <select id="set-provider">
-          <option value="none">Offline (built-in summariser, no key needed)</option>
-          <option value="anthropic">Anthropic (Claude)</option>
-          <option value="openai">OpenAI</option>
+          <optgroup label="Use your API key">
+            <option value="anthropic">Anthropic (Claude)</option>
+            <option value="openai">OpenAI</option>
+            <option value="gemini">Google Gemini (free tier)</option>
+            <option value="groq">Groq (free tier)</option>
+            <option value="openrouter">OpenRouter (free models)</option>
+          </optgroup>
+          <optgroup label="Free — no key needed">
+            <option value="pollinations">Pollinations (free online AI)</option>
+            <option value="ollama">Ollama (runs on the Mac Mini)</option>
+            <option value="none">Offline summariser (built in)</option>
+          </optgroup>
         </select>
       </label>
-      <label>API key
+      <label id="key-row">API key <span class="mini" id="key-hint"></span>
         <input id="set-key" type="password" placeholder="Paste your API key" autocomplete="off">
       </label>
-      <label>Model <span class="mini">(leave blank for default)</span>
-        <input id="set-model" type="text" placeholder="e.g. claude-sonnet-5" autocomplete="off">
+      <label id="model-row">Model <span class="mini">(leave blank for default)</span>
+        <input id="set-model" type="text" autocomplete="off">
       </label>
       <label>Search engine
         <select id="set-search">
@@ -122,7 +132,7 @@ placeholder="CSS: body { background: black }&#10;JS:  api.toast('Words: ' + api.
         </select>
       </label>
       <button id="set-save">Save settings</button>
-      <p class="mini">Settings are stored only in this browser on this device.</p>
+      <p class="mini">Your keys are saved per provider (switching keeps them all) and stored only in this browser on this device.</p>
     </section>
 
     <!-- Pairing panel -->

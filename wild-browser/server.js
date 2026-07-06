@@ -311,8 +311,33 @@ function summarizeText(text, maxSentences = 6) {
 /* AI providers                                                        */
 /* ------------------------------------------------------------------ */
 
+/* Providers that speak the OpenAI chat-completions format. */
+const OPENAI_COMPAT = {
+  openai: {
+    url: 'https://api.openai.com/v1/chat/completions',
+    model: 'gpt-4o-mini', keyName: 'OpenAI', keyFrom: 'platform.openai.com',
+  },
+  groq: {
+    url: 'https://api.groq.com/openai/v1/chat/completions',
+    model: 'llama-3.3-70b-versatile', keyName: 'Groq', keyFrom: 'console.groq.com (free tier)',
+  },
+  openrouter: {
+    url: 'https://openrouter.ai/api/v1/chat/completions',
+    model: 'meta-llama/llama-3.3-70b-instruct:free', keyName: 'OpenRouter', keyFrom: 'openrouter.ai (has free models)',
+  },
+  pollinations: {
+    url: 'https://text.pollinations.ai/openai',
+    model: 'openai', noKey: true,
+  },
+  ollama: {
+    url: 'http://localhost:11434/v1/chat/completions',
+    model: 'llama3.2', noKey: true,
+  },
+};
+
 async function callAI({ provider, apiKey, model, system, messages }) {
   if (provider === 'anthropic') {
+    if (!apiKey) throw new Error('Add your Anthropic API key in Settings (console.anthropic.com)');
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -332,27 +357,63 @@ async function callAI({ provider, apiKey, model, system, messages }) {
     if (!res.ok) throw new Error(data.error?.message || `Anthropic error ${res.status}`);
     return data.content?.map((c) => c.text || '').join('') || '';
   }
-  if (provider === 'openai') {
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: model || 'gpt-4o-mini',
-        messages: [...(system ? [{ role: 'system', content: system }] : []), ...messages],
-      }),
-      signal: AbortSignal.timeout(60000),
-    });
+
+  if (provider === 'gemini') {
+    if (!apiKey) throw new Error('Add your Google Gemini API key in Settings (free at aistudio.google.com)');
+    const m = model || 'gemini-2.0-flash';
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({
+          ...(system ? { system_instruction: { parts: [{ text: system }] } } : {}),
+          contents: messages.map((x) => ({
+            role: x.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: x.content }],
+          })),
+        }),
+        signal: AbortSignal.timeout(60000),
+      }
+    );
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error?.message || `OpenAI error ${res.status}`);
+    if (!res.ok) throw new Error(data.error?.message || `Gemini error ${res.status}`);
+    return data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+  }
+
+  const compat = OPENAI_COMPAT[provider];
+  if (compat) {
+    if (!compat.noKey && !apiKey) {
+      throw new Error(`Add your ${compat.keyName} API key in Settings (${compat.keyFrom})`);
+    }
+    const headers = { 'content-type': 'application/json' };
+    if (apiKey) headers.authorization = `Bearer ${apiKey}`;
+    let res;
+    try {
+      res = await fetch(compat.url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          model: model || compat.model,
+          messages: [...(system ? [{ role: 'system', content: system }] : []), ...messages],
+        }),
+        signal: AbortSignal.timeout(60000),
+      });
+    } catch (e) {
+      if (provider === 'ollama') {
+        throw new Error('Couldn\'t reach Ollama at localhost:11434 — is the Ollama app running on the Mac Mini?');
+      }
+      throw e;
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error?.message || `${provider} error ${res.status}`);
     return data.choices?.[0]?.message?.content || '';
   }
+
   // Offline fallback: extractive summary of the last user message.
   const last = messages[messages.length - 1]?.content || '';
   return (
-    'Offline AI (no API key set — add one in Settings for full answers):\n\n' +
+    'Offline AI (no API key set — pick a provider in Settings for full answers):\n\n' +
     summarizeText(last)
   );
 }

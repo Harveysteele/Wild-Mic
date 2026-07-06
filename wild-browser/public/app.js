@@ -7,16 +7,38 @@ const $ = (s) => document.querySelector(s);
 /* Settings (stored locally on each device)                            */
 /* ------------------------------------------------------------------ */
 
+/* What each AI provider needs; keys/models are stored per provider so you can
+ * keep your Anthropic AND OpenAI keys saved and switch freely. */
+const AI_PROVIDERS = {
+  anthropic:    { name: 'Anthropic (Claude)', needsKey: true,  model: 'claude-sonnet-5',    keyFrom: 'console.anthropic.com' },
+  openai:       { name: 'OpenAI',             needsKey: true,  model: 'gpt-4o-mini',        keyFrom: 'platform.openai.com' },
+  gemini:       { name: 'Google Gemini',      needsKey: true,  model: 'gemini-2.0-flash',   keyFrom: 'aistudio.google.com (free tier)' },
+  groq:         { name: 'Groq',               needsKey: true,  model: 'llama-3.3-70b-versatile', keyFrom: 'console.groq.com (free tier)' },
+  openrouter:   { name: 'OpenRouter',         needsKey: true,  model: 'meta-llama/llama-3.3-70b-instruct:free', keyFrom: 'openrouter.ai (free models)' },
+  pollinations: { name: 'Pollinations (free)',needsKey: false, model: 'openai' },
+  ollama:       { name: 'Ollama (local)',     needsKey: false, model: 'llama3.2' },
+  none:         { name: 'Offline summariser', needsKey: false, model: '' },
+};
+
 const DEFAULT_SETTINGS = {
   provider: 'none',
-  apiKey: '',
-  model: '',
+  keys: {},    // provider -> API key
+  models: {},  // provider -> model override
   search: 'https://html.duckduckgo.com/html/?q=%s',
 };
 
 function loadSettings() {
-  try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem('wb_settings') || '{}') }; }
-  catch { return { ...DEFAULT_SETTINGS }; }
+  let s;
+  try { s = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem('wb_settings') || '{}') }; }
+  catch { s = { ...DEFAULT_SETTINGS }; }
+  s.keys = s.keys || {};
+  s.models = s.models || {};
+  // migrate from the old single-key format
+  if (s.apiKey && !s.keys[s.provider]) s.keys[s.provider] = s.apiKey;
+  if (s.model && !s.models[s.provider]) s.models[s.provider] = s.model;
+  delete s.apiKey; delete s.model;
+  if (!AI_PROVIDERS[s.provider]) s.provider = 'none';
+  return s;
 }
 let settings = loadSettings();
 
@@ -260,8 +282,8 @@ async function askAI(userText, { includePage = true } = {}) {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         provider: settings.provider,
-        apiKey: settings.apiKey,
-        model: settings.model,
+        apiKey: settings.keys[settings.provider] || '',
+        model: settings.models[settings.provider] || '',
         system,
         messages: chatHistory.slice(-8),
       }),
@@ -442,23 +464,56 @@ renderExtensions();
 /* Settings panel                                                      */
 /* ------------------------------------------------------------------ */
 
+let formProvider = settings.provider; // provider currently shown in the form
+
 function fillSettingsForm() {
+  formProvider = settings.provider;
   $('#set-provider').value = settings.provider;
-  $('#set-key').value = settings.apiKey;
-  $('#set-model').value = settings.model;
   $('#set-search').value = settings.search;
+  syncProviderFields();
 }
+
+function syncProviderFields() {
+  const meta = AI_PROVIDERS[formProvider];
+  $('#key-row').style.display = meta.needsKey ? '' : 'none';
+  $('#model-row').style.display = formProvider === 'none' ? 'none' : '';
+  $('#key-hint').textContent = meta.keyFrom ? `— get one at ${meta.keyFrom}` : '';
+  $('#set-key').value = settings.keys[formProvider] || '';
+  $('#set-model').value = settings.models[formProvider] || '';
+  $('#set-model').placeholder = meta.model ? `default: ${meta.model}` : '';
+}
+
+/* remember what was typed for the provider we're switching away from */
+function stashProviderFields() {
+  settings.keys[formProvider] = $('#set-key').value.trim();
+  settings.models[formProvider] = $('#set-model').value.trim();
+}
+
+$('#set-provider').onchange = () => {
+  stashProviderFields();
+  formProvider = $('#set-provider').value;
+  syncProviderFields();
+};
+
+function updateProviderNote() {
+  const meta = AI_PROVIDERS[settings.provider];
+  const model = settings.models[settings.provider] || meta.model;
+  $('#ai-provider-note').textContent =
+    'Using: ' + meta.name + (model && settings.provider !== 'none' ? ` · ${model}` : '') +
+    ' — change in ⚙️ Settings';
+}
+
 $('#set-save').onclick = () => {
-  settings = {
-    provider: $('#set-provider').value,
-    apiKey: $('#set-key').value.trim(),
-    model: $('#set-model').value.trim(),
-    search: $('#set-search').value,
-  };
+  stashProviderFields();
+  settings.provider = $('#set-provider').value;
+  settings.search = $('#set-search').value;
   localStorage.setItem('wb_settings', JSON.stringify(settings));
   chatHistory = [];
+  updateProviderNote();
   toast('Settings saved ✓');
 };
+
+updateProviderNote();
 
 /* ------------------------------------------------------------------ */
 /* Pairing panel                                                       */
@@ -536,3 +591,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 
 newTab();
+
+// deep-link a sidebar panel, e.g. http://localhost:8080/#settings
+const hashPanel = location.hash.slice(1);
+if (panels[hashPanel]) showPanel(hashPanel);
