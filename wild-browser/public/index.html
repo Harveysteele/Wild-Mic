@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wild Browser</title>
+<meta name="theme-color" content="#312e81">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wild Browser">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header id="topbar">
+  <div id="navbtns">
+    <button id="btn-back" title="Back">‹</button>
+    <button id="btn-fwd" title="Forward">›</button>
+    <button id="btn-reload" title="Reload">⟳</button>
+  </div>
+  <form id="urlform">
+    <span id="scheme-badge" title="Connection">🌐</span>
+    <input id="urlbox" type="text" autocomplete="off" autocapitalize="off" autocorrect="off"
+           spellcheck="false" placeholder="Search or type a URL (http / https)">
+  </form>
+  <div id="toolbtns">
+    <button id="btn-ai" title="AI tools">✨</button>
+    <button id="btn-ext" title="Extensions">🧩</button>
+    <button id="btn-settings" title="Settings">⚙️</button>
+    <button id="btn-pair" title="Pair a device">📱</button>
+  </div>
+</header>
+
+<div id="tabstrip">
+  <div id="tabs"></div>
+  <button id="btn-newtab" title="New tab">＋</button>
+</div>
+
+<main id="main">
+  <div id="frames">
+  <div id="startpage">
+    <div class="start-inner">
+      <div class="start-logo">🎙️</div>
+      <h1>Wild Browser</h1>
+      <p class="tagline">Your own browser with AI tools &amp; extensions — hosted on your Mac Mini.</p>
+      <form id="startsearch">
+        <input type="text" placeholder="Search the web or enter a URL…" autocomplete="off">
+      </form>
+      <div class="quicklinks">
+        <button data-url="https://en.wikipedia.org">Wikipedia</button>
+        <button data-url="https://news.ycombinator.com">Hacker News</button>
+        <button data-url="https://www.bbc.com/news">BBC News</button>
+        <button data-url="https://html.duckduckgo.com/html/">DuckDuckGo</button>
+      </div>
+      <p class="start-hint">Tip: tap ✨ for AI tools, 🧩 for extensions, 📱 to pair your iPad.</p>
+    </div>
+  </div>
+  </div>
+
+  <aside id="sidebar" class="hidden">
+    <div class="sidebar-head">
+      <h2 id="sidebar-title">AI Tools</h2>
+      <button id="sidebar-close">✕</button>
+    </div>
+
+    <!-- AI panel -->
+    <section id="panel-ai" class="panel">
+      <div class="ai-tools">
+        <button id="ai-summarize">📝 Summarise page</button>
+        <button id="ai-explain">💡 Explain page</button>
+        <button id="ai-keypoints">📌 Key points</button>
+      </div>
+      <div id="ai-chat"></div>
+      <form id="ai-form">
+        <input id="ai-input" type="text" placeholder="Ask AI anything… (uses current page as context)" autocomplete="off">
+        <button type="submit">➤</button>
+      </form>
+    </section>
+
+    <!-- Extensions panel -->
+    <section id="panel-ext" class="panel hidden">
+      <div id="ext-list"></div>
+      <details id="ext-new">
+        <summary>＋ Create extension</summary>
+        <input id="ext-name" type="text" placeholder="Extension name">
+        <select id="ext-type">
+          <option value="css">CSS (styles the page)</option>
+          <option value="js">JavaScript (runs with api)</option>
+        </select>
+        <textarea id="ext-code" rows="6" spellcheck="false"
+placeholder="CSS: body { background: black }&#10;JS:  api.toast('Words: ' + api.text().split(/\s+/).length)"></textarea>
+        <button id="ext-save">Save extension</button>
+        <p class="mini">JS extensions get an <code>api</code> object: <code>api.doc</code> (page document),
+        <code>api.css(str)</code>, <code>api.text()</code>, <code>api.toast(msg)</code>, <code>api.navigate(url)</code>.</p>
+      </details>
+    </section>
+
+    <!-- Settings panel -->
+    <section id="panel-settings" class="panel hidden">
+      <label>AI provider
+        <select id="set-provider">
+          <option value="none">Offline (built-in summariser, no key needed)</option>
+          <option value="anthropic">Anthropic (Claude)</option>
+          <option value="openai">OpenAI</option>
+        </select>
+      </label>
+      <label>API key
+        <input id="set-key" type="password" placeholder="Paste your API key" autocomplete="off">
+      </label>
+      <label>Model <span class="mini">(leave blank for default)</span>
+        <input id="set-model" type="text" placeholder="e.g. claude-sonnet-5" autocomplete="off">
+      </label>
+      <label>Search engine
+        <select id="set-search">
+          <option value="https://html.duckduckgo.com/html/?q=%s">DuckDuckGo</option>
+          <option value="https://www.bing.com/search?q=%s">Bing</option>
+          <option value="https://search.brave.com/search?q=%s">Brave</option>
+        </select>
+      </label>
+      <button id="set-save">Save settings</button>
+      <p class="mini">Settings are stored only in this browser on this device.</p>
+    </section>
+
+    <!-- Pairing panel -->
+    <section id="panel-pair" class="panel hidden">
+      <div id="pair-info">Loading…</div>
+    </section>
+  </aside>
+</main>
+
+<div id="toast" class="hidden"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

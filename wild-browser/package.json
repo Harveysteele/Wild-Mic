@@ -1,0 +1,13 @@
+{
+  "name": "wild-browser",
+  "version": "1.0.0",
+  "description": "Your own browser with AI tools and extensions, hosted on your Mac Mini.",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
